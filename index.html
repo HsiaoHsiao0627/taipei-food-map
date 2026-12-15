@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>台北美食地圖</title>
+<meta name="claude:search" content="台北美食地圖：收錄 187 個台北的餐廳、咖啡廳、甜點店與經典景點。可以用招牌分類、行政區、關鍵字和不限時、有插座等條件篩選，在地圖上點圖釘看介紹，也能像點菜單一樣勾選想去的店，或轉飲料店轉盤決定喝哪家。可切換繁體與簡體中文。視覺是磁磚牆、直式招牌和粉紅點菜單的台灣老派街頭風格。Taipei food map, cafe guide.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&family=WDXL+Lubrifont+SC&family=WDXL+Lubrifont+TC&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;--disp:"WDXL Lubrifont TC","Noto Sans TC",sans-serif;
+--tile:light-dark(#a6d5c8,#12332f);--grout:light-dark(#c4e5dc,#0c2623);--ink:light-dark(#1b2230,#f3ece0);
+--slip:light-dark(#fbd0d6,#3d1f2a);--rule:light-dark(#d9808f,#80475a);--soft:light-dark(#5d3540,#e3b9c2);
+--red:#cf2a1e;--yel:#ffd43a;--panel:light-dark(#fffdf7,#1b2a2a);
+--land:light-dark(#fbf5e4,#1d302e);--out:light-dark(#e4eee3,#142523);--water:light-dark(#8cc9dc,#0d4658);--park:light-dark(#cfe3b4,#27463a);--road:light-dark(#e3d5b8,#36504b);--road2:light-dark(#f0b95e,#7c6434);--edge:light-dark(#a08d6c,#6d8780)}
+html:lang(zh-Hans){--body:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;--disp:"WDXL Lubrifont SC","Noto Sans SC",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip;
+background:repeating-linear-gradient(0deg,var(--grout) 0 2px,transparent 2px 30px),repeating-linear-gradient(90deg,var(--grout) 0 2px,transparent 2px 30px) var(--tile)}
+h1,h2,.sign,.go{font-family:var(--disp);font-weight:400}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #1b4fa8;outline-offset:2px}
+a{color:inherit}
+header{display:flex;gap:28px;align-items:flex-start;padding:0 max(16px,2.5vw)}
+.board{flex:none;background:var(--red);color:#fff;padding:22px 26px 18px;border:5px solid #fff;border-top:0;box-shadow:0 0 0 3px var(--red),7px 9px 0 3px #0003}
+h1{margin:0;font-size:clamp(40px,5vw,62px);line-height:1}
+.ttl{display:flex;align-items:center;gap:16px;justify-content:space-between}
+#sc{flex:none;width:44px;height:44px;border:2px solid #fff;background:none;color:#fff;font:700 18px/1 var(--body);padding:0}#sc:focus-visible{outline-color:var(--yel)}
+.board p{margin:8px 0 0;font-size:15px;color:#ffe9a8}
+#signs{display:flex;gap:14px;overflow-x:auto;padding:0 8px 16px 4px;scrollbar-width:thin}
+.sign{flex:none;position:relative;margin-top:16px;width:58px;min-height:158px;border:3px solid #fff;padding:12px 0 8px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;font-size:25px;line-height:1.05;background:var(--c);color:var(--t);box-shadow:4px 5px 0 #0003;transition:margin .15s}
+.sign::before{content:"";position:absolute;top:-19px;left:50%;width:22px;height:16px;margin-left:-11px;border:solid #4c5a5c;border-width:0 3px}
+.sign b{font-weight:400;writing-mode:vertical-rl;letter-spacing:.06em}
+.sign i{font:700 14px/1 var(--body)}
+.sign[aria-pressed=true]{margin-top:30px;outline:4px solid var(--yel);outline-offset:0}
+.sign[aria-pressed=true]::before{height:30px;top:-33px}
+main{display:grid;grid-template-columns:minmax(330px,400px) minmax(0,1fr);gap:18px;padding:4px max(16px,2.5vw) 22px;height:max(560px,calc(100vh - 208px))}
+#slip{background:var(--slip);display:flex;flex-direction:column;box-shadow:5px 6px 0 #0002;min-height:0}
+#tools{padding:14px 16px 10px;border-bottom:3px double var(--rule);display:grid;gap:9px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=search],select{height:44px;border:2px solid var(--rule);background:var(--panel);padding:0 10px;border-radius:0}
+input[type=search]{flex:1 1 130px}select{flex:0 0 152px}
+.tog{min-height:44px;border:2px solid var(--rule);background:none;padding:0 11px;font-size:15px}
+.tog[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+#sum{margin:0;font-size:14px;color:var(--soft);flex:1}
+#list{overflow-y:auto;flex:1;padding:0 0 14px;overscroll-behavior:contain}
+#list h2{position:sticky;top:0;z-index:1;margin:0;padding:8px 16px 5px;background:var(--slip);color:light-dark(#b01f15,#ff9d90);font-size:25px;line-height:1.1;border-bottom:1px solid var(--rule)}
+#list h2 small{font:400 14px var(--body);margin-left:6px}
+.it{display:grid;grid-template-columns:52px 1fr;border-bottom:1px solid var(--rule)}
+.it.on{background:light-dark(#fff3b8,#5b3340)}
+.ck{border:0;background:none;display:grid;place-items:center;border-right:1px solid var(--rule);min-height:48px}
+.ck span{width:24px;height:24px;border:2px solid var(--soft);position:relative;background:var(--panel)}
+.ck[aria-pressed=true] span::after{content:"";position:absolute;left:5px;top:-8px;width:11px;height:22px;border:solid #1b4fa8;border-width:0 4px 4px 0;transform:rotate(38deg) skew(6deg)}
+.op{border:0;background:none;text-align:left;padding:9px 14px 10px 12px;display:block;width:100%}
+.op strong{font-size:17px;line-height:1.3}.op em,.op span{display:block;font-style:normal;font-size:14px;color:var(--soft)}
+.op span{color:var(--ink)}
+#none{padding:28px 20px;margin:0}
+#mapbox{position:relative;border:8px solid light-dark(#fff,#2d4643);box-shadow:5px 6px 0 #0002;min-height:0}
+#map{height:100%;background:var(--out);font:inherit;z-index:0}
+.go{position:absolute;right:14px;top:14px;z-index:2;background:var(--yel);color:#a81b10;border:3px solid #a81b10;font-size:24px;padding:5px 16px;min-height:48px;box-shadow:3px 4px 0 #0004}
+.go:active{transform:translate(2px,2px)}
+.pin{width:20px!important;height:20px!important;margin:-10px 0 0 -10px!important;border-radius:50%;background:var(--c);border:2.5px solid #fff;box-shadow:0 1px 4px #0008}
+.pin.sq{border-radius:3px;transform-origin:center}
+.pin.on{outline:4px solid var(--yel);box-shadow:0 0 0 7px #a81b10;z-index:999!important}
+.pin.mk{border-color:var(--yel)}
+.dl,.sl,.pl{white-space:nowrap;pointer-events:none;width:auto!important;height:auto!important;background:none;border:0}
+.dl{font:400 25px var(--disp);color:light-dark(#8a7147,#a9c4ba);transform:translate(-50%,-50%)}
+.dl,.sl,.pl{text-shadow:0 0 3px var(--land),0 0 3px var(--land),0 0 3px var(--land)}
+.scu{white-space:nowrap;width:auto!important;height:auto!important;background:#1b2230;color:#fff;border:2px solid #fff;padding:1px 7px;font-size:13px;font-weight:700;transform:translate(-50%,-50%);margin:0!important}.z0 .scu{display:none}
+.sl{font-size:13px;color:light-dark(#4b5866,#b9cbd2);margin:5px 0 0 6px!important}
+.pl{font-size:13.5px;font-weight:700;color:var(--ink);margin:-10px 0 0 13px!important}
+.z0 .sl,.z0 .pl,.z1 .pl{display:none}.z2 .dl{display:none}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink);border-radius:0}
+.leaflet-popup-content{margin:15px 17px;font:15px/1.5 var(--body)}
+.leaflet-popup-content h2{margin:0 22px 2px 0;font-size:27px;line-height:1.1}
+.leaflet-popup-content p{margin:5px 0}
+.tags{display:flex;flex-wrap:wrap;gap:5px}.tags span{border:1.5px solid var(--edge);padding:0 7px;font-size:13.5px}
+.act{display:flex;gap:8px;margin-top:11px}.act>*{flex:1;min-height:44px;display:grid;place-items:center;border:2px solid var(--red);background:none;text-decoration:none;font-weight:700;font-size:15px;color:var(--ink)!important}
+.act a{background:var(--red);color:#fff!important}
+.leaflet-bar a{width:40px!important;height:40px!important;line-height:40px!important;background:var(--panel);color:var(--ink)}
+.leaflet-container .leaflet-control-attribution{background:light-dark(#fffc,#0009);color:var(--ink);font-size:13px}.leaflet-control-attribution a{color:inherit}
+.leaflet-container a.leaflet-popup-close-button{width:36px;height:36px;line-height:36px;color:var(--ink);font-size:22px}
+#tea{background:var(--red);color:#fff;padding:34px max(16px,2.5vw) 40px;display:grid;grid-template-columns:minmax(0,460px) minmax(0,560px);gap:26px 60px;justify-content:center;align-items:center;scroll-margin-top:0}
+#wheel{position:relative;width:100%;max-width:460px;margin:auto;aspect-ratio:1}
+#wheel svg{display:block;width:100%;height:100%;overflow:visible}#disc{transform-origin:0 0;transition:transform 4.2s cubic-bezier(.12,.75,.12,1)}
+#wheel text{font-family:var(--disp)}
+#spin{position:absolute;inset:0;margin:auto;width:25%;height:25%;border-radius:50%;border:5px solid #fff;background:#1b2230;color:var(--yel);font:400 clamp(26px,4vw,38px)/1 var(--disp);padding:0}
+#spin:disabled{cursor:wait}
+#tea h2{font-size:clamp(34px,4.4vw,52px);line-height:1.05;margin:0 0 8px}#tea p{margin:0 0 14px}
+#won{background:var(--yel);color:#1b2230;padding:14px 18px;margin:0 0 18px;min-height:82px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 18px}
+#won strong{font:400 34px/1.1 var(--disp)}#won a{font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+#shops{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#shops button{min-height:44px;padding:0 13px;border:2px solid #fff;background:none;color:#fff;font-size:15px}
+#shops button[aria-pressed=true]{background:#fff;color:#a81b10;font-weight:700}
+#add{display:flex;gap:8px}#add input{flex:1;height:44px;border:2px solid #fff;background:#fff;color:#1b2230;padding:0 12px;border-radius:0}#add button{height:44px;padding:0 18px;border:0;background:#1b2230;color:#fff}
+#tea :focus-visible{outline-color:var(--yel)}
+.go.tea{right:auto;left:14px;background:#fff}
+footer{background:#0f4a44;color:#f4efe2;padding:0 max(16px,2.5vw) 34px}
+.grille{display:block;width:calc(100% + 2*max(16px,2.5vw));margin:0 calc(-1*max(16px,2.5vw)) 26px;height:64px;background:#d7ede6}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px;max-width:1240px}
+footer h2{font-size:27px;line-height:1.1;margin:0 0 6px;color:var(--yel)}footer p{margin:0 0 8px;font-size:15px}
+#say{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b2230;color:#fff;padding:10px 18px;z-index:20;margin:0}
+@media(max-width:860px){
+header{flex-direction:column;gap:0}.board{padding:14px 20px 12px}.board p{margin-top:4px}
+#signs{width:calc(100% + 32px);margin:0 -16px;padding:8px 16px 14px}.sign{min-height:132px;width:52px;font-size:22px}
+main{display:flex;flex-direction:column;height:auto;gap:14px}
+#mapbox{order:-1;height:min(56vh,460px);border-width:5px;flex:none}#list{max-height:none;overflow:visible}
+.cols,#tea{grid-template-columns:minmax(0,1fr);gap:18px}#wheel{max-width:400px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><div class="board"><div class="ttl"><h1>台北美食地圖</h1><button id="sc" type="button" data-raw>简</button></div><p>187 個想帶朋友去吃、去坐、去逛的地方</p></div>
+<nav id="signs" aria-label="分類"></nav></header>
+<main>
+<section id="slip" aria-label="地點清單">
+<div id="tools"><div class="row"><input type="search" id="q" placeholder="找店名、區域、關鍵字" aria-label="搜尋"><select id="d" aria-label="行政區"></select></div>
+<div class="row"><button class="tog" id="fL" aria-pressed="false">不限時</button><button class="tog" id="fP" aria-pressed="false">有插座</button><button class="tog" id="fC" aria-pressed="false">有貓</button><button class="tog" id="fM" aria-pressed="false">我劃的單</button></div>
+<div class="row"><p id="sum" role="status"></p><button class="tog" id="copy" hidden>複製我的單</button><button class="tog" id="clr" hidden>清除條件</button></div></div>
+<div id="list"></div></section>
+<section id="mapbox" aria-label="地圖"><div id="map"></div><button class="go" id="rnd">幫我抽一家</button><button class="go tea" id="toTea">抽飲料</button></section>
+</main>
+<section id="tea" aria-labelledby="teaT"><div id="wheel"><svg viewBox="-110 -110 220 220" aria-hidden="true"><circle r="107" fill="#fff"/><g id="disc"></g><path d="M-9-118H9L0-97Z" fill="#1b2230" stroke="#fff" stroke-width="2.5"/></svg><button id="spin">轉！</button></div>
+<div><h2 id="teaT">今天喝哪家？</h2><div id="won" role="status"><span>按中間的「轉！」，讓轉盤決定。</span></div>
+<p>點店名可以放進轉盤或拿掉，也能加自己常喝的店。</p><div id="shops"></div><form id="add"><input id="shop" maxlength="10" placeholder="加一家飲料店" aria-label="加一家飲料店"><button>加入</button></form></div></section>
+<footer><svg class="grille" aria-hidden="true"><defs><pattern id="g" width="64" height="64" patternUnits="userSpaceOnUse"><g fill="none" stroke="#0f4a44" stroke-width="3.5"><path d="M0 2H64M0 62H64M0 0V64"/><circle cx="32" cy="32" r="7"/><path d="M32 25C20 14 26 5 32 5S44 14 32 25M32 39C20 50 26 59 32 59S44 50 32 39M25 32C14 20 5 26 5 32S14 44 25 32M39 32C50 20 59 26 59 32S50 44 39 32"/></g></pattern></defs><rect width="100%" height="64" fill="url(#g)"/></svg>
+<div class="cols"><div><h2>怎麼用</h2><p>點上面的招牌換分類，點地圖上的圖釘看介紹。在點菜單上打勾，就會留在「我劃的單」，只存在你自己的瀏覽器裡。</p></div>
+<div><h2>店家哪裡來</h2><p>餐廳多半來自我的 Google 地圖「想去」清單，是想去的店，不代表每間都吃過。有 100 多間咖啡廳參考 <a href="https://maps.app.goo.gl/uDK1DjvPgqamG8xq7" target="_blank" rel="noopener">Maggie 的不限時咖啡廳清單</a>，經典景點和東吳城中附近的店是另外查資料補的。</p></div>
+<div><h2>出發前</h2><p>評分、評論數和價位是 2026 年 12 月 15 日在 Google 地圖看到的。「不限時」多半指平日或沒客滿的時候，營業時間也常變動，去之前先查一下。</p></div></div></footer>
+<p id="say" role="status" hidden></p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="geo.js"></script><script src="places.js"></script><script src="t2s.js"></script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+// Traditional / Simplified: data stays Traditional, only what is shown gets converted
+const TS=new Map([...T2S[0]].map((c,i)=>[c,[...T2S[1]][i]])),sim=s=>[...String(s)].map(c=>TS.get(c)||c).join('');
+let sc=/^zh-(hans|cn|sg|my)/i.test(navigator.language);try{const v=localStorage.getItem('tpe-sc');if(v)sc=v=='1'}catch{}
+const tr=s=>sc?sim(s):s,raw=new WeakMap,ATT=['title','alt','aria-label','placeholder'];
+const conv=root=>{const one=(o,k,get,set)=>{let m=raw.get(o);if(!m)raw.set(o,m={});const now=get();if(!m[k]||now!=m[k][1])m[k]=[now,now];const v=tr(m[k][0]);if(v!=now)set(v);m[k][1]=v};
+if(root.nodeType==3){if(!root.parentElement?.closest('[data-raw],script,style'))one(root,'t',()=>root.nodeValue,v=>root.nodeValue=v);return}
+if(root.nodeType!=1||root.closest('script,style'))return;
+const w=document.createTreeWalker(root,5);for(let n=root;n;n=w.nextNode()){if(n.nodeType==3){if(!n.parentElement.closest('[data-raw],script,style'))one(n,'t',()=>n.nodeValue,v=>n.nodeValue=v)}
+else if(!n.hasAttribute('data-raw'))for(const a of ATT)if(n.hasAttribute(a))one(n,a,()=>n.getAttribute(a),v=>n.setAttribute(a,v))}};
+const setSc=()=>{document.documentElement.lang=sc?'zh-Hans':'zh-Hant-TW';document.title=tr('台北美食地圖');$('sc').textContent=sc?'繁':'简';$('sc').setAttribute('aria-label',sc?'切換為繁體中文':'切换为简体中文');conv(document.body)};
+const textWatch=new MutationObserver(l=>{if(sc)for(const m of l)for(const n of m.addedNodes)conv(n)});textWatch.observe(document.body,{childList:true,subtree:true});
+$('sc').onclick=()=>{sc=!sc;try{localStorage.setItem('tpe-sc',sc?'1':'0')}catch{}setSc()};
+const CAT={'台灣味':['#cf2a1e','#fff'],'異國料理':['#1b4fa8','#fff'],'日式':['#f6f1e4','#b01f15'],'西式':['#0f6b54','#fff'],'晚上喝一杯':['#2b2140','#ffd43a'],'甜點':['#ef8fa3','#4a1220'],'咖啡':['#7a4522','#ffe9c4'],'好玩':['#ffd43a','#a81b10'],'經典景點':['#e8731c','#fff']};
+const pinC={'日式':'#8f1d4f'};
+const K=['name','cat','dist','lat','lng','rate','n','price','text','tag','src','cid'];
+const P=PLACES.map((a,i)=>Object.assign({i},Object.fromEntries(K.map((k,j)=>[k,a[j]]))));
+const DS=['中正區','大安區','信義區','中山區','松山區','大同區','萬華區','士林區','北投區','文山區','內湖區','南港區'];
+let mine=new Set;try{mine=new Set(JSON.parse(localStorage.getItem('tpe-slip')||'[]'))}catch{}
+const F={cat:'',d:'',q:'',L:0,P:0,C:0,M:0};let cur=null,shown=P;
+const SCU=[25.0384,121.5095],NEAR=900;P.forEach(p=>p.far=Math.hypot((p.lat-SCU[0])*110900,(p.lng-SCU[1])*100900));
+const say=t=>{$('say').textContent=t;$('say').hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>$('say').hidden=true,2600)};
+const url=p=>p.cid?'https://maps.google.com/?cid='+p.cid:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('台北 '+p.name);
+$('signs').innerHTML=[['','全部','#fff','#1b2230',P.length],...Object.entries(CAT).map(([c,[b,t]])=>[c,c,b,t,P.filter(p=>p.cat==c).length])].map(([v,l,b,t,n])=>`<button class="sign" data-c="${v}" aria-pressed="${!v}" style="--c:${b};--t:${t}"><b>${l}</b><i>${n}</i></button>`).join('');
+$('d').innerHTML='<option value="">全部地區</option><option value="scu">東吳城中附近</option>'+DS.map(d=>`<option value="${d}">${d}</option>`).join('');
+// map: everything is drawn from our own OpenStreetMap extract, no tile server
+const css=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;document.body.append(e);const c=getComputedStyle(e).color;e.remove();return c};
+const dec=a=>{let y=0,x=0,o=[];for(let i=0;i<a.length;i+=2){y+=a[i];x+=a[i+1];o.push([y/1e5,x/1e5])}return o};
+const map=L.map('map',{zoomControl:false,minZoom:10,maxZoom:18,zoomSnap:.5,preferCanvas:true,maxBounds:[[24.86,121.33],[25.31,121.79]]});
+L.control.zoom({position:'bottomright',zoomInTitle:'放大',zoomOutTitle:'縮小'}).addTo(map);
+map.attributionControl.setPrefix('').addAttribution('地圖資料 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 貢獻者');
+map.setView([25.045,121.54],13);
+const geo=L.layerGroup().addTo(map),R=L.canvas({padding:.4});
+const draw=()=>{geo.clearLayers();const o={renderer:R,interactive:false},z=map.getZoom(),w=Math.max(.6,(z-10)*.75);
+const pg=(r,x)=>L.polygon(r,{...o,stroke:false,fillOpacity:1,...x}).addTo(geo),ln=(r,x)=>L.polyline(r,{...o,...x}).addTo(geo);
+const DR=Object.values(GEO.districts).map(r=>r.map(dec));
+DR.forEach(r=>pg(r,{fillColor:css('--land')}));GEO.parks.forEach(r=>pg(dec(r),{fillColor:css('--park')}));GEO.water.forEach(r=>pg(dec(r),{fillColor:css('--water')}));
+ln(GEO.roads.c.map(dec),{color:css('--road'),weight:w*.8});ln(GEO.roads.b.map(dec),{color:css('--road'),weight:w*1.3});ln(GEO.roads.a.map(dec),{color:css('--road2'),weight:w});
+DR.forEach(r=>ln(r.map(a=>[...a,a[0]]),{color:css('--edge'),weight:1.4,dashArray:'6 5'}));
+GEO.mrt.forEach(([c,l])=>ln(l.map(dec),{color:c,weight:Math.max(2,w*.8),opacity:.75}));
+if(z>=13)GEO.stations.forEach(([,a,b])=>L.circleMarker([a,b],{...o,radius:3.5,color:'#333',weight:1.5,fillColor:'#fff',fillOpacity:1}).addTo(geo))};
+const lab=(ll,t,c)=>L.marker(ll,{interactive:false,keyboard:false,icon:L.divIcon({className:c,html:esc(t)}),zIndexOffset:-500}).addTo(map);
+const mid={'士林區':[25.125,121.55],'北投區':[25.15,121.5],'中山區':[25.07,121.541],'大同區':[25.066,121.513],'內湖區':[25.083,121.592],'松山區':[25.056,121.558],'南港區':[25.036,121.614],'信義區':[25.03,121.571],'大安區':[25.026,121.543],'中正區':[25.034,121.519],'萬華區':[25.028,121.497],'文山區':[24.988,121.573]};
+for(const d in mid)lab(mid[d],d,'dl');GEO.stations.forEach(([n,a,b])=>lab([a,b],n,'sl'));lab(SCU,'東吳大學城中校區','scu');
+const cls=()=>{const z=map.getZoom();$('map').classList.toggle('z0',z<14);$('map').classList.toggle('z1',z<16);$('map').classList.toggle('z2',z>=14.5)};
+map.on('zoomend',()=>{cls();draw()});cls();draw();
+const ro=new ResizeObserver(()=>map.invalidateSize());ro.observe($('map'));
+const dark=matchMedia('(prefers-color-scheme:dark)');dark.addEventListener('change',draw);
+const themeWatch=new MutationObserver(draw);themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const pinCls=p=>'pin'+(p.cat=='經典景點'||p.cat=='好玩'?' sq':'')+(mine.has(p.name)?' mk':'')+(cur==p?' on':'');
+const meta=p=>[p.cat,p.rate?`${p.rate.toFixed(1)} 分（${p.n.toLocaleString()}）`:'',p.price].filter(Boolean).join('・');
+const TG={L:'不限時',P:'有插座',W:'有 Wi-Fi',C:'有貓'};
+const pop=p=>`<h2>${esc(p.name)}</h2><p>${p.dist}・${esc(meta(p))}</p><p>${esc(p.text)}</p>${p.tag?`<div class="tags">${[...p.tag].map(t=>`<span>${TG[t]}</span>`).join('')}</div>`:''}<div class="act"><button data-k="${p.i}">${mine.has(p.name)?'從單上劃掉':'劃進我的單'}</button><a href="${url(p)}" target="_blank" rel="noopener">Google 地圖</a></div>`;
+P.forEach(p=>{p.m=L.marker([p.lat,p.lng],{title:p.name,alt:p.name,icon:L.divIcon({className:pinCls(p),html:''})});
+p.m.bindPopup(()=>pop(p),{maxWidth:290,minWidth:230,autoPanPaddingTopLeft:[20,70],autoPanPaddingBottomRight:[20,20]});
+p.lab=L.marker([p.lat,p.lng],{interactive:false,keyboard:false,icon:L.divIcon({className:'pl',html:esc(p.name)})});
+p.m.on('popupopen',()=>{cur=p;mark()});p.m.on('popupclose',()=>{if(cur==p){cur=null;mark()}})});
+const mark=()=>{P.forEach(p=>{const e=p.m.getElement();if(e){e.style.setProperty('--c',pinC[p.cat]||CAT[p.cat][0]);for(const [c,v] of [['on',cur==p],['mk',mine.has(p.name)]])e.classList.toggle(c,v)}});
+document.querySelectorAll('.it').forEach(e=>{const p=P[e.dataset.i],on=p==cur;e.classList.toggle('on',on);e.firstElementChild.setAttribute('aria-pressed',mine.has(p.name));
+if(on&&innerWidth>860){const l=$('list'),y=e.offsetTop-l.offsetTop;if(y<l.scrollTop+40||y>l.scrollTop+l.clientHeight-90)l.scrollTop=y-60}})};
+const open=p=>{map.closePopup();map.setView([p.lat,p.lng],Math.max(map.getZoom(),16),{animate:false});p.m.openPopup();if(innerWidth<=860)$('mapbox').scrollIntoView({block:'center'})};
+const render=fit=>{const q=sim(F.q.trim().toLowerCase());
+shown=P.filter(p=>(!F.cat||p.cat==F.cat)&&(!F.d||(F.d=='scu'?p.far<=NEAR:p.dist==F.d))&&(!F.L||p.tag.includes('L'))&&(!F.P||p.tag.includes('P'))&&(!F.C||p.tag.includes('C'))&&(!F.M||mine.has(p.name))&&(!q||sim(p.name+p.cat+p.dist+p.text).toLowerCase().includes(q)));
+const s=new Set(shown);if(cur&&!s.has(cur))map.closePopup();
+P.forEach(p=>{for(const m of [p.m,p.lab])s.has(p)?m.addTo(map):m.remove()});
+$('list').innerHTML=shown.length?(F.d=='scu'?['scu']:DS).map(d=>{const g=d=='scu'?[...shown].sort((a,b)=>a.far-b.far):shown.filter(p=>p.dist==d);return g.length?`<h2>${d=='scu'?'東吳城中附近':d}<small>${g.length} 個</small></h2>`+g.map(p=>`<div class="it" data-i="${p.i}"><button class="ck" data-k="${p.i}" aria-label="把${esc(p.name)}劃進我的單"><span></span></button><button class="op" data-o="${p.i}"><strong>${esc(p.name)}</strong><em>${d=='scu'?`直線約 ${Math.max(50,Math.round(p.far/50)*50)} 公尺・`:''}${esc(meta(p))}</em><span>${esc(p.text)}</span></button></div>`).join(''):''}).join(''):`<p id="none">${F.M&&!mine.size?'單上還是空的。在店名左邊打勾，就會收進這裡。':'沒有符合的地點，少選一個條件試試。'}</p>`;
+$('sum').textContent=`${shown.length} 個地點${mine.size?`，已劃 ${mine.size} 個`:''}`;$('clr').hidden=!(F.cat||F.d||F.q||F.L||F.P||F.C||F.M);$('copy').hidden=!mine.size;
+mark();if(fit&&shown.length){$('list').scrollTop=0;map.fitBounds(L.latLngBounds(shown.map(p=>[p.lat,p.lng])),{padding:[34,34],maxZoom:16,animate:false})}};
+const ui=()=>{document.querySelectorAll('.sign').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c==F.cat));for(const k of 'LPCM')$('f'+k).setAttribute('aria-pressed',!!F[k]);$('d').value=F.d;if($('q').value!=F.q)$('q').value=F.q;render(1)};
+$('signs').onclick=e=>{const b=e.target.closest('.sign');if(b){F.cat=F.cat==b.dataset.c?'':b.dataset.c;ui()}};
+for(const k of 'LPCM')$('f'+k).onclick=()=>{F[k]=!F[k];ui()};
+$('d').onchange=e=>{F.d=e.target.value;ui()};$('q').oninput=e=>{F.q=e.target.value;ui()};
+$('clr').onclick=()=>{Object.assign(F,{cat:'',d:'',q:'',L:0,P:0,C:0,M:0});ui()};
+document.addEventListener('click',e=>{const k=e.target.closest('[data-k]'),o=e.target.closest('[data-o]');
+if(k){const p=P[k.dataset.k];mine.has(p.name)?mine.delete(p.name):mine.add(p.name);try{localStorage.setItem('tpe-slip',JSON.stringify([...mine]))}catch{}
+const t=$('list').scrollTop;render();$('list').scrollTop=t;if(cur==p)p.m.getPopup().setContent(pop(p))}
+else if(o)open(P[o.dataset.o])});
+$('rnd').onclick=()=>{if(!shown.length)return say('先放寬條件才抽得到');let p;do p=shown[Math.random()*shown.length|0];while(shown.length>1&&p==cur);open(p);say('抽到了：'+p.name)};
+$('copy').onclick=()=>{const t=P.filter(p=>mine.has(p.name)).map(p=>`${tr(p.name+'（'+p.dist+'・'+p.cat+'）')}${url(p)}`).join('\n');navigator.clipboard.writeText(t).then(()=>say('已複製，可以貼給朋友了'),()=>say('這個瀏覽器不允許複製'))};
+// drink wheel
+const TEA=['得正','迷客夏','可不可熟成紅茶','天仁茗茶','50嵐','一沐日','五桐號','UG','上宇林','老賴茶棧'],MORE=['清心福全','麻古茶坊','CoCo都可','大苑子','龜記茗品'];
+let T=[...TEA.map(n=>[n,1]),...MORE.map(n=>[n,0])],ang=0,busy=0;try{const s=JSON.parse(localStorage.getItem('tpe-tea'));if(Array.isArray(s)&&s.length)T=s}catch{}
+const WC=[['#ffd43a','#1b2230'],['#1b4fa8','#fff'],['#f9d3d9','#4a1220'],['#0f6b54','#fff'],['#fff6df','#a81b10'],['#e8731c','#1b2230'],['#2b2140','#ffd43a']];
+const on=()=>T.filter(t=>t[1]).map(t=>t[0]);
+const wheel=()=>{const a=on(),n=a.length,st=360/n,pt=d=>{const r=(d-90)*Math.PI/180;return (102*Math.cos(r)).toFixed(2)+' '+(102*Math.sin(r)).toFixed(2)};
+$('disc').innerHTML=a.map((s,i)=>{let k=i%7;if(i==n-1&&k==0)k=3;const [b,c]=WC[k],m=i*st,f=Math.min(15,58/[...s].reduce((w,x)=>w+(x.charCodeAt()<256?.55:1),0),1.5*st*.62);return `<path d="M0 0L${pt(m-st/2)}A102 102 0 0 1 ${pt(m+st/2)}Z" fill="${b}" stroke="#fff" stroke-width="1.5"/><text transform="rotate(${m-90}) translate(91 0)" text-anchor="end" dominant-baseline="central" font-size="${f.toFixed(1)}" fill="${c}">${esc(s)}</text>`}).join('');
+$('shops').innerHTML=T.map(([s,o],i)=>`<button type="button" data-t="${i}" aria-pressed="${!!o}">${esc(s)}</button>`).join('');
+try{localStorage.setItem('tpe-tea',JSON.stringify(T))}catch{}};
+$('shops').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||busy)return;const t=T[b.dataset.t];if(t[1]&&on().length<3)return say('轉盤上至少留兩家');t[1]=t[1]?0:1;wheel();$('shops').children[b.dataset.t].focus()};
+$('add').onsubmit=e=>{e.preventDefault();const s=$('shop').value.trim();if(!s||busy)return;const t=T.find(t=>t[0]==s);t?t[1]=1:T.push([s,1]);$('shop').value='';wheel()};
+$('spin').onclick=()=>{if(busy)return;const a=on(),i=Math.random()*a.length|0,st=360/a.length,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+busy=1;$('spin').disabled=true;ang+=1800+((-(i*st)-ang)%360+360)%360+(Math.random()-.5)*st*.7;$('disc').style.transform=`rotate(${ang}deg)`;$('won').innerHTML='<span>轉盤轉動中…</span>';
+setTimeout(()=>{busy=0;$('spin').disabled=false;$('won').innerHTML=`<strong>${esc(a[i])}</strong><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a[i]+' 飲料店')}" target="_blank" rel="noopener">找附近的門市</a>`},calm?50:4300)};
+$('toTea').onclick=()=>$('tea').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+wheel();setSc();
+render();
+map.fitBounds([[25.012,121.495],[25.075,121.582]],{animate:false});
+}</script></body></html>
